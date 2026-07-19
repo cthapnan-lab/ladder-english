@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ladder — Learn English</title>
+<title>English Ladder</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Ladder">
+<meta name="apple-mobile-web-app-title" content="English Ladder">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#2563eb">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232563eb'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle'%3E%F0%9F%AA%9C%3C/text%3E%3C/svg%3E">
@@ -731,7 +731,7 @@ function home(){
   const day=daysBetween(st.start,todayISO())+1;
   const checkpoint=addDaysISO(st.start,90);
   const lvl=pct(doneCount,SD.length);
-  let html=`<div class="top"><h1>🪜 Ladder</h1><span class="sub">Day ${day}</span></div>
+  let html=`<div class="top"><h1>🪜 English Ladder</h1><span class="sub">Day ${day}</span></div>
   <p class="sub">Your English, one step a day.</p>
   <div class="stats">
     <div class="stat"><b>${st.streak||0}🔥</b><span>day streak</span></div>
@@ -763,7 +763,7 @@ function home(){
       <input type="file" id="impFile" accept=".json">
     </div>
   </div>
-  <details><summary>How to use Ladder</summary>
+  <details><summary>How to use English Ladder</summary>
     <p class="sub" style="margin-top:8px">One session a day, about 15 minutes. Listen with the 🔊 buttons — sessions switch between a British and an Australian voice. Speak out loud, even alone. Come back every day: the review box brings old words back at the right time. ${RecCls?"":"Speaking check needs internet and Chrome or Safari; without it, use listen-and-repeat."}</p>
   </details>`;
   app.innerHTML=html;
@@ -785,7 +785,7 @@ function importProgress(e){
   const r=new FileReader();
   r.onload=()=>{try{const j=JSON.parse(r.result);
     if(!j.start||!j.words)throw 0;
-    st=j; save(); home()}catch(err){alert("Sorry, this file is not a Ladder progress file.")}};
+    st=j; save(); home()}catch(err){alert("Sorry, this file is not an English Ladder progress file.")}};
   r.readAsText(f)}
 
 /* ============ SESSION FLOW ============ */
