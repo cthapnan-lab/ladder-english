@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladder — Learn English</title>
+<style>
+:root{
+  --bg:#f6f7f9; --card:#ffffff; --ink:#1b2430; --sub:#5c6773; --line:#e3e7ec;
+  --brand:#2563eb; --brand-ink:#ffffff; --ok:#16a34a; --ok-bg:#e8f7ee;
+  --bad:#dc2626; --bad-bg:#fdeaea; --gold:#b45309; --chip:#eef2f7;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#10151c; --card:#1a212b; --ink:#e8edf3; --sub:#94a1b0; --line:#2a3340;
+    --brand:#3b82f6; --brand-ink:#ffffff; --ok:#34d399; --ok-bg:#12301f;
+    --bad:#f87171; --bad-bg:#3a1717; --gold:#fbbf24; --chip:#232c38;
+  }
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{display:flex; justify-content:center; min-height:100vh}
+#app{width:100%; max-width:560px; padding:16px 16px 48px}
+h1{font-size:1.7rem; letter-spacing:-.02em}
+h2{font-size:1.15rem; margin-bottom:8px}
+p{line-height:1.55}
+.sub{color:var(--sub); font-size:.92rem}
+.card{background:var(--card); border:1px solid var(--line); border-radius:14px;
+  padding:16px; margin:12px 0}
+.btn{display:inline-block; border:none; border-radius:10px; padding:12px 18px;
+  font-size:1rem; font-weight:600; cursor:pointer; background:var(--chip); color:var(--ink)}
+.btn.primary{background:var(--brand); color:var(--brand-ink)}
+.btn.big{width:100%; padding:15px; font-size:1.05rem; margin-top:8px}
+.btn:disabled{opacity:.5; cursor:default}
+.btn.small{padding:8px 12px; font-size:.9rem}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0}
+.stat{background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:10px 6px; text-align:center}
+.stat b{display:block; font-size:1.25rem}
+.stat span{font-size:.72rem; color:var(--sub)}
+.chipgrid{display:flex; flex-wrap:wrap; gap:6px}
+.schip{background:var(--chip); border:1px solid var(--line); border-radius:9px;
+  padding:7px 10px; font-size:.82rem; cursor:pointer; color:var(--ink)}
+.schip.done{background:var(--ok-bg); border-color:var(--ok); color:var(--ok)}
+.opt{display:block; width:100%; text-align:left; margin:6px 0; padding:12px 14px;
+  border:1.5px solid var(--line); border-radius:10px; background:var(--card);
+  color:var(--ink); font-size:1rem; cursor:pointer}
+.opt.right{border-color:var(--ok); background:var(--ok-bg)}
+.opt.wrong{border-color:var(--bad); background:var(--bad-bg)}
+.word{font-size:1.9rem; font-weight:700; letter-spacing:-.02em}
+.pos{color:var(--gold); font-size:.85rem; font-weight:600}
+.def{margin:8px 0 4px}
+.ex{color:var(--sub); font-style:italic}
+.emoji{font-size:2.4rem; line-height:1}
+.accent{display:inline-block; background:var(--chip); border-radius:99px;
+  padding:4px 12px; font-size:.8rem; color:var(--sub); margin-bottom:8px}
+.bar{height:8px; background:var(--chip); border-radius:99px; overflow:hidden; margin:6px 0}
+.bar i{display:block; height:100%; background:var(--brand)}
+.top{display:flex; justify-content:space-between; align-items:center; margin-bottom:4px}
+.crumb{color:var(--sub); font-size:.85rem; cursor:pointer}
+textarea{width:100%; min-height:90px; border:1.5px solid var(--line); border-radius:10px;
+  padding:12px; font-size:1rem; font-family:inherit; background:var(--card); color:var(--ink)}
+.feedback{margin-top:10px; padding:12px; border-radius:10px; display:none}
+.feedback.show{display:block}
+.feedback.good{background:var(--ok-bg); color:var(--ok)}
+.feedback.soso{background:var(--chip)}
+details{margin-top:10px}
+summary{cursor:pointer; color:var(--sub); font-size:.9rem}
+.center{text-align:center}
+.readbox{background:var(--chip); border-radius:10px; padding:14px; line-height:1.7;
+  font-size:1.05rem; margin:10px 0}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+"use strict";
+/* ============ DATA — A1 Foundation module ============
+   Each session: t=title, v=8 words [word,pos,definition,example,emoji],
+   r={p:passage,q:[[question,[3 options],correctIdx]]} OR w={p:prompt,m:model answer} */
+const SD=[
+{t:"Hello & Goodbye",v:[
+["hello","phrase","a word you say when you meet someone","Hello! How are you?","👋"],
+["hi","phrase","a short, friendly way to say hello","Hi! Nice to see you.","😊"],
+["goodbye","phrase","a word you say when you leave","Goodbye! See you tomorrow.","🚪"],
+["please","phrase","a polite word you use when you ask for something","One coffee, please.","🙏"],
+["thank you","phrase","words you say when someone helps you","Thank you for the water.","💛"],
+["yes","adv.","a word that means it is true or OK","Yes, I am happy.","✅"],
+["no","adv.","a word that means it is not true or not OK","No, I am not tired.","❌"],
+["sorry","phrase","a word you say when you make a mistake","Sorry, I am late.","😅"]],
+w:{p:"Write two short lines. Say hello to a new friend. Then say goodbye.",
+m:"Hello! Nice to see you. Goodbye! See you tomorrow."}},
+{t:"About Me",v:[
+["I","pron.","the person who is speaking — me","I am from Thailand.","🙋"],
+["you","pron.","the person you speak to","You are my friend.","👉"],
+["name","n.","the word people call you","My name is Mali.","🏷️"],
+["my","det.","of me; belonging to me","This is my phone.","📱"],
+["your","det.","of you; belonging to you","What is your name?","❓"],
+["from","prep.","the place where you were born or started","I am from Bangkok.","📍"],
+["meet","v.","to see and speak to someone for the first time","Nice to meet you.","🤝"],
+["nice","adj.","good, kind, or pleasant","She is very nice.","🌟"]],
+r:{p:"Hello! My name is Mali. I am from Chiang Mai. Nice to meet you. What is your name?",
+q:[["Where is Mali from?",["Bangkok","Chiang Mai","London"],1],
+["What is her name?",["Mali","Anna","Nan"],0]]}},
+{t:"Numbers",v:[
+["one","num.","the number 1","I have one brother.","1️⃣"],
+["two","num.","the number 2","Two coffees, please.","2️⃣"],
+["three","num.","the number 3","I work three days a week.","3️⃣"],
+["four","num.","the number 4","The house has four rooms.","4️⃣"],
+["five","num.","the number 5","I wake up at five.","5️⃣"],
+["ten","num.","the number 10","Ten people are here.","🔟"],
+["hundred","num.","the number 100","One hundred baht, please.","💯"],
+["number","n.","a word or sign like 1, 2, 3","What is your phone number?","🔢"]],
+w:{p:"Write two sentences with numbers. Example: I have one... / I want two...",
+m:"I have one sister. I want two teas, please."}},
+{t:"People & Family",v:[
+["man","n.","an adult male person","The man is tall.","👨"],
+["woman","n.","an adult female person","The woman is a doctor.","👩"],
+["boy","n.","a young male child","The boy is five.","👦"],
+["girl","n.","a young female child","The girl likes apples.","👧"],
+["family","n.","your mother, father, children — people of your home","I love my family.","👪"],
+["mother","n.","a woman who has a child; mom","My mother cooks well.","🤱"],
+["father","n.","a man who has a child; dad","My father is from Phuket.","👨‍🦱"],
+["friend","n.","a person you like and know well","Anna is my friend.","🫂"]],
+r:{p:"This is my family. My father is a teacher. My mother is a doctor. My friend Anna is a nice woman.",
+q:[["What is the mother's job?",["teacher","doctor","driver"],1],
+["Who is Anna?",["a friend","a mother","a girl"],0]]}},
+{t:"More Family",v:[
+["brother","n.","a boy or man with the same parents as you","My brother is ten.","👬"],
+["sister","n.","a girl or woman with the same parents as you","My sister lives in Bangkok.","👭"],
+["son","n.","a male child of a mother and father","Their son is a student.","👶"],
+["daughter","n.","a female child of a mother and father","Her daughter is nice.","🎀"],
+["parent","n.","a mother or a father","My parents are teachers.","👫"],
+["child","n.","a young boy or girl","The child plays all day.","🧒"],
+["baby","n.","a very young child","The baby sleeps a lot.","🍼"],
+["people","n.","more than one person","Many people live here.","👥"]],
+w:{p:"Write two sentences about your family. Use brother, sister, or parents.",
+m:"I have one brother. My parents live in Chiang Mai."}},
+{t:"Food & Drink",v:[
+["food","n.","things you eat","Thai food is very good.","🍲"],
+["eat","v.","to put food in your mouth","I eat rice every day.","😋"],
+["drink","v.","to take water, tea, or milk into your mouth","I drink water at work.","🥤"],
+["water","n.","the clear liquid we drink","A glass of water, please.","💧"],
+["rice","n.","small white food; Thai people eat it every day","Rice and chicken, please.","🍚"],
+["bread","n.","a soft food made from flour","I eat bread in the morning.","🍞"],
+["egg","n.","a round food from a chicken","Two eggs, please.","🥚"],
+["milk","n.","a white drink from a cow","The baby drinks milk.","🥛"]],
+r:{p:"I eat rice and egg in the morning. I drink water and milk. My mother eats bread and drinks tea.",
+q:[["What does the writer eat in the morning?",["bread","rice and egg","fish"],1],
+["What does the mother drink?",["tea","milk","water"],0]]}},
+{t:"More Food",v:[
+["fruit","n.","sweet food from a tree, like apple or banana","I eat fruit every day.","🍉"],
+["apple","n.","a round red or green fruit","The apple is sweet.","🍎"],
+["banana","n.","a long yellow fruit","The banana is one baht.","🍌"],
+["fish","n.","an animal that lives in water; we eat it","Fish with rice is good.","🐟"],
+["chicken","n.","a farm bird; we eat its meat","Fried chicken, please.","🍗"],
+["vegetable","n.","a plant we eat, like carrot","Eat your vegetables!","🥦"],
+["coffee","n.","a hot brown drink; it wakes you up","Coffee in the morning, please.","☕"],
+["tea","n.","a hot drink made from leaves","Thai tea is sweet.","🍵"]],
+w:{p:"What food do you like? Write two sentences.",
+m:"I like chicken and rice. I drink coffee in the morning."}},
+{t:"Days",v:[
+["day","n.","24 hours; the time with sun light","Monday is the first work day.","📅"],
+["week","n.","seven days","I work five days a week.","🗓️"],
+["today","adv.","this day, now","Today is a good day.","☀️"],
+["tomorrow","adv.","the day after today","See you tomorrow!","➡️"],
+["yesterday","adv.","the day before today","Yesterday was Sunday.","⬅️"],
+["morning","n.","the early part of the day","I drink coffee in the morning.","🌅"],
+["night","n.","the dark time of the day","Good night!","🌙"],
+["weekend","n.","Saturday and Sunday","I see my family on the weekend.","🎉"]],
+r:{p:"Today is Monday. I work in the morning. Tomorrow is Tuesday. On the weekend, I see my family and we eat fish.",
+q:[["What day is it today?",["Monday","Tuesday","Sunday"],0],
+["What does the writer do on the weekend?",["work","see family","drink coffee"],1]]}},
+{t:"Time",v:[
+["time","n.","minutes and hours; what a clock shows","What time is it?","⏰"],
+["hour","n.","60 minutes","I sleep eight hours.","🕐"],
+["minute","n.","60 seconds","Wait five minutes, please.","⏱️"],
+["o'clock","adv.","the word for full hours on a clock","It is nine o'clock.","🕘"],
+["early","adj.","before the normal time","I wake up early.","🐓"],
+["late","adj.","after the normal time","Sorry, I am late!","🏃"],
+["now","adv.","at this time","I am at home now.","📍"],
+["soon","adv.","in a short time from now","See you soon!","💨"]],
+w:{p:"Write two sentences about your day. Use early or late.",
+m:"I wake up early in the morning. I sleep late at night."}},
+{t:"Colors",v:[
+["color","n.","red, blue, green — what your eyes see","What color is it?","🎨"],
+["red","adj.","the color of an apple or blood","The apple is red.","🔴"],
+["blue","adj.","the color of the sky and the sea","I like the color blue.","🔵"],
+["green","adj.","the color of leaves and grass","The vegetable is green.","🟢"],
+["white","adj.","the color of milk and rice","The rice is white.","⚪"],
+["black","adj.","the color of the night sky","My coffee is black.","⚫"],
+["yellow","adj.","the color of a banana or the sun","The banana is yellow.","🟡"],
+["brown","adj.","the color of tea with milk or wood","The bread is brown.","🟤"]],
+r:{p:"The milk is white. The banana is yellow. The apple is red. My coffee is black, and my tea is brown.",
+q:[["What color is the apple?",["yellow","red","green"],1],
+["What is brown?",["the tea","the milk","the coffee"],0]]}}
+,
+{t:"At Home",v:[
+["house","n.","a building where people live","My house has four rooms.","🏠"],
+["home","n.","the place where you live","I go home at six.","🛖"],
+["room","n.","one part of a house, with walls and a door","My room is small.","🚪"],
+["door","n.","you open it to go into a room","Please close the door.","🚪"],
+["window","n.","glass in a wall; light comes in","Open the window, please.","🪟"],
+["bed","n.","the thing you sleep on","I go to bed at ten.","🛏️"],
+["table","n.","flat furniture; you eat or work on it","The food is on the table.","🪑"],
+["chair","n.","furniture for one person to sit on","This chair is old.","💺"]],
+w:{p:"Write two sentences about your home. Use room, bed, or window.",
+m:"My home has two rooms. My bed is near the window."}},
+{t:"House Things",v:[
+["kitchen","n.","the room where you cook food","My mother is in the kitchen.","🍳"],
+["bathroom","n.","the room with water for washing","Where is the bathroom?","🚿"],
+["wall","n.","the side of a room; it holds the roof","The wall is white.","🧱"],
+["floor","n.","the part of a room you walk on","The bag is on the floor.","🟫"],
+["key","n.","a small metal thing that opens a door","I can't find my key!","🔑"],
+["light","n.","what a lamp makes; it helps you see","Turn on the light, please.","💡"],
+["clean","adj.","not dirty; like new","The kitchen is clean.","✨"],
+["dirty","adj.","not clean","My shoes are dirty.","🧹"]],
+r:{p:"My house is small but clean. The kitchen is yellow, and the bathroom is white. My key opens the red door. At night, I turn on the light.",
+q:[["What color is the kitchen?",["white","yellow","red"],1],
+["What does the key open?",["the window","the bathroom","the red door"],2]]}},
+{t:"Doing Words",v:[
+["go","v.","to move from here to another place","I go to work at eight.","🚶"],
+["come","v.","to move to here","Please come to my house.","👋"],
+["get","v.","to take or receive something","I get coffee every morning.","🫴"],
+["make","v.","to cook or build something","My father makes dinner.","🔨"],
+["take","v.","to move something with you","Take your key with you.","✊"],
+["give","v.","to put something in another person's hand","Please give me the water.","🎁"],
+["see","v.","to use your eyes; to look at","I see a bird in the tree.","👀"],
+["look","v.","to turn your eyes to something","Look at this photo!","🔍"]],
+w:{p:"Write two sentences about your morning. Use go, get, or make.",
+m:"I get up at seven. I make coffee and go to work."}},
+{t:"Every Day",v:[
+["wake up","v.","to stop sleeping","I wake up at six.","⏰"],
+["sleep","v.","to close your eyes and rest at night","I sleep eight hours.","😴"],
+["wash","v.","to clean with water","Wash your hands before you eat.","🧼"],
+["cook","v.","to make food hot and ready to eat","My brother cooks fish well.","👨‍🍳"],
+["work","v.","to do a job","I work five days a week.","💼"],
+["play","v.","to do something fun, like a game","The children play in the park.","⚽"],
+["walk","v.","to move on your feet, not fast","I walk to the market.","🚶‍♀️"],
+["run","v.","to move on your feet, very fast","He runs in the morning.","🏃"]],
+r:{p:"I wake up early and wash my face. I cook rice and eggs. In the day I work. At night I walk with my friend, and then I sleep.",
+q:[["What does the writer cook?",["rice and eggs","fish","bread"],0],
+["What does the writer do at night?",["run","walk with a friend","work"],1]]}},
+{t:"Weather",v:[
+["weather","n.","sun, rain, wind — the sky today","The weather is good today.","🌤️"],
+["sun","n.","the big hot light in the sky","The sun wakes me up.","☀️"],
+["rain","n.","water that falls from the sky","I don't like the rain.","🌧️"],
+["wind","n.","air that moves fast","The wind is cold today.","💨"],
+["cloud","n.","white or grey things in the sky","There are many clouds.","☁️"],
+["hot","adj.","with high heat, like fire or the sun","Bangkok is very hot.","🥵"],
+["cold","adj.","with low heat, like ice","The water is cold.","🥶"],
+["warm","adj.","a little hot, in a nice way","The morning sun is warm.","🌞"]],
+w:{p:"Write two sentences about the weather today.",
+m:"Today is hot and the sun is strong. There is no rain."}},
+{t:"Clothes",v:[
+["clothes","n.","things you wear, like a shirt","My clothes are clean.","👕"],
+["shirt","n.","clothes for the top of your body","This shirt is blue.","👔"],
+["pants","n.","clothes for your legs","My pants are black.","👖"],
+["shoes","n.","things you wear on your feet","I have new shoes.","👟"],
+["hat","n.","a thing you wear on your head","Wear a hat in the sun.","🧢"],
+["dress","n.","one piece of clothes for a woman","Her dress is red.","👗"],
+["wear","v.","to have clothes on your body","I wear a white shirt to work.","🧥"],
+["buy","v.","to give money and get something","I want to buy new shoes.","🛍️"]],
+r:{p:"Today I wear a white shirt and black pants. My shoes are old, so I want to buy new shoes at the market. My sister buys a red dress.",
+q:[["What does the writer want to buy?",["a hat","new shoes","a shirt"],1],
+["What color is the sister's dress?",["red","white","black"],0]]}},
+{t:"My Body",v:[
+["body","n.","all of a person — head, arms, legs","Run to keep your body strong.","🧍"],
+["head","n.","the top part of your body","My head is hot.","🗣️"],
+["eye","n.","you see with it; you have two","Her eyes are brown.","👁️"],
+["ear","n.","you hear with it; you have two","Listen with your ears.","👂"],
+["hand","n.","the end of your arm; it holds things","Wash your hands.","✋"],
+["foot","n.","the end of your leg; you walk on it","My foot is small.","🦶"],
+["hair","n.","it grows on your head","Her hair is long and black.","💇"],
+["face","n.","the front of your head — eyes, nose, mouth","Wash your face in the morning.","🙂"]],
+w:{p:"Write two sentences about a person you know. Use hair, eyes, or face.",
+m:"My friend has short black hair. Her eyes are brown."}},
+{t:"Feelings",v:[
+["happy","adj.","feeling good; you want to smile","I am happy on the weekend.","😄"],
+["sad","adj.","feeling bad; you want to cry","She is sad today.","😢"],
+["angry","adj.","feeling very not happy with someone","The boss is angry.","😠"],
+["tired","adj.","needing rest or sleep","I am tired after work.","🥱"],
+["hungry","adj.","needing food","I am hungry. Let's eat!","🍽️"],
+["thirsty","adj.","needing a drink","It is hot, and I am thirsty.","🥤"],
+["good","adj.","nice; the way you want it","This coffee is good.","👍"],
+["bad","adj.","not good","The weather is bad today.","👎"]],
+r:{p:"After work I am tired and hungry. I eat chicken and rice, and then I am happy. My brother is sad — his team lost. But tomorrow is the weekend, so it is good!",
+q:[["How does the writer feel after work?",["happy","tired and hungry","angry"],1],
+["Why is the brother sad?",["his team lost","he is hungry","the weather is bad"],0]]}},
+{t:"In the City",v:[
+["place","n.","a city, a room, a shop — where something is","This is a nice place.","📍"],
+["city","n.","a big town with many people","Bangkok is a big city.","🏙️"],
+["street","n.","a road in a city with houses","I live on this street.","🛣️"],
+["shop","n.","a place where you buy things","The shop opens at nine.","🏪"],
+["market","n.","a place with many small shops","The market has good fruit.","🧺"],
+["school","n.","a place where children learn","The children go to school.","🏫"],
+["park","n.","a green place in a city","We walk in the park.","🌳"],
+["hospital","n.","a place where doctors help sick people","The hospital is near my house.","🏥"]],
+w:{p:"Write two sentences about your city or street.",
+m:"I live in a big city. My street has a market and a small park."}},
+{t:"More Places",v:[
+["bank","n.","a place for your money","The bank opens at ten.","🏦"],
+["restaurant","n.","a place where you buy and eat food","This restaurant has good fish.","🍽️"],
+["hotel","n.","a place where you sleep when you travel","The hotel is near the beach.","🏨"],
+["airport","n.","a place where planes go up and come down","We go to the airport at five.","✈️"],
+["station","n.","a place where you get a train or bus","The train station is big.","🚉"],
+["temple","n.","a beautiful building for praying","The temple is old and gold.","🛕"],
+["beach","n.","the sand next to the sea","The beach is beautiful.","🏖️"],
+["near","prep.","not far from; close to","My house is near the station.","📌"]],
+r:{p:"My hotel is near the beach. In the morning I walk to a small restaurant and eat fish. Then I see an old temple. Tomorrow I go to the airport early.",
+q:[["Where is the hotel?",["near the station","near the beach","near the bank"],1],
+["What does the writer do tomorrow?",["see a temple","eat fish","go to the airport"],2]]}}
+,
+{t:"Getting Around",v:[
+["car","n.","a machine with four wheels; you drive it","My car is old but good.","🚗"],
+["bus","n.","a big car for many people","I go to work by bus.","🚌"],
+["train","n.","it runs on metal lines and carries many people","The train is fast and cheap.","🚆"],
+["plane","n.","it flies in the sky and carries people","The plane to Phuket is at nine.","✈️"],
+["bike","n.","it has two wheels; you push with your feet","I ride my bike in the park.","🚲"],
+["taxi","n.","a car you pay to ride in","Let's take a taxi to the hotel.","🚕"],
+["drive","v.","to make a car go","My father drives to work.","🕹️"],
+["ride","v.","to sit on a bike or in a car and go","I ride the bus every day.","🎫"]],
+w:{p:"How do you go to work or school? Write two sentences.",
+m:"I go to work by bus. Sometimes I ride my bike."}},
+{t:"Asking Questions",v:[
+["what","pron.","a question word for things","What is this?","❓"],
+["where","adv.","a question word for places","Where is the station?","🗺️"],
+["when","adv.","a question word for time","When do you wake up?","🕐"],
+["who","pron.","a question word for people","Who is that man?","🧑"],
+["why","adv.","a question word for reasons","Why are you late?","🤔"],
+["how","adv.","a question word for the way of something","How do you cook this?","⚙️"],
+["which","det.","a question word to choose one from some","Which shirt do you like?","☝️"],
+["question","n.","words that ask something","Good question!","💬"]],
+r:{p:"My friend asks many questions. Where do you work? When do you wake up? Why do you drink black coffee? I say: I work in the city, I wake up early, and black coffee is good!",
+q:[["How many questions does the friend ask?",["two","three","four"],1],
+["Where does the writer work?",["at home","in the city","at school"],1]]}},
+{t:"This & That",v:[
+["this","det.","the thing here, near you","This is my bag.","👇"],
+["that","det.","the thing there, not near you","That is my car.","👉"],
+["these","det.","the things here, near you (many)","These shoes are new.","🤲"],
+["those","det.","the things there, not near you (many)","Those people are my friends.","🫱"],
+["here","adv.","in this place","Come here, please.","📍"],
+["there","adv.","in that place","The bank is over there.","🎯"],
+["thing","n.","an object; something you can see or hold","What is this thing?","📦"],
+["something","pron.","a thing, but you don't say which","I want to eat something.","🎁"]],
+w:{p:"Look around you. Write two sentences with this, that, or these.",
+m:"This is my phone. That chair is old."}},
+{t:"Big & Small",v:[
+["big","adj.","of great size, like an airport","Bangkok is a big city.","🐘"],
+["small","adj.","of little size, like a key","My room is small.","🐜"],
+["long","adj.","of great length, like a train","The train is very long.","📏"],
+["short","adj.","of little length; not long","Her hair is short.","✂️"],
+["new","adj.","made a short time ago; not old","I like your new shoes!","🆕"],
+["old","adj.","made a long time ago; not new","The temple is very old.","🏺"],
+["fast","adj.","moving with high speed","The plane is fast.","⚡"],
+["slow","adj.","moving with low speed; not fast","The bus is slow today.","🐢"]],
+r:{p:"My city has a big new station and a small old market. The trains are fast, but the buses are slow. I like the old market — the food there is good and cheap.",
+q:[["What is new in the city?",["the market","the station","the buses"],1],
+["What does the writer like?",["the old market","the fast trains","the big station"],0]]}},
+{t:"Like & Want",v:[
+["like","v.","to feel good about something","I like Thai food.","💚"],
+["love","v.","to like very, very much","I love my family.","❤️"],
+["want","v.","to wish to have or do something","I want a new phone.","🌠"],
+["need","v.","must have something","I need water. It is hot!","🚰"],
+["have","v.","something is yours","I have two sisters.","🤝"],
+["know","v.","to have something in your head; to be sure","I know your name.","🧠"],
+["think","v.","to use your head; to have an idea","I think the food is good.","💭"],
+["feel","v.","to be happy, sad, hot, or cold inside","I feel tired today.","💗"]],
+w:{p:"Write two sentences: one thing you like, one thing you want.",
+m:"I like coffee in the morning. I want to speak good English."}},
+{t:"Money",v:[
+["money","n.","you use it to buy things","I need money for the bus.","💰"],
+["price","n.","the money something costs","What is the price?","🏷️"],
+["cheap","adj.","with a small price","The market fruit is cheap.","🪙"],
+["expensive","adj.","with a big price","This hotel is expensive.","💎"],
+["pay","v.","to give money for something","I pay for the coffee.","💳"],
+["cost","v.","to have a price of","The shoes cost 500 baht.","🧾"],
+["sell","v.","to give something and get money","They sell fruit at the market.","🤑"],
+["free","adj.","costing no money","The water here is free.","🆓"]],
+r:{p:"At the market, they sell cheap fruit. Ten bananas cost twenty baht! The fish is more expensive, but it is good. I pay with small money, and the tea is free.",
+q:[["How much do ten bananas cost?",["ten baht","twenty baht","fifty baht"],1],
+["What is free?",["the fruit","the fish","the tea"],2]]}},
+{t:"Shopping",v:[
+["open","v.","a shop starts work; not closed","The shop opens at nine.","🔓"],
+["close","v.","a shop stops work for the day","The bank closes at four.","🔒"],
+["size","n.","how big or small a thing is — S, M, L","Do you have a big size?","📐"],
+["try","v.","to test something, like new shoes","Can I try this shirt?","🧪"],
+["choose","v.","to take one thing from many","Choose a color: red or blue.","✅"],
+["bag","n.","you put things in it and carry it","The bag is heavy.","👜"],
+["customer","n.","a person who buys in a shop","The shop has many customers.","🙋"],
+["sale","n.","a time when prices are small","Shoes are on sale today!","🈹"]],
+w:{p:"Write two sentences about shopping. Use buy, size, or sale.",
+m:"I want to buy a shirt on sale. My size is M."}},
+{t:"Talking",v:[
+["say","v.","to speak words","Please say your name.","💬"],
+["speak","v.","to talk; to use a language","I speak Thai and some English.","🗣️"],
+["tell","v.","to say something to a person","Tell me about your family.","📢"],
+["ask","v.","to say a question","Can I ask a question?","🙋"],
+["answer","v.","to say something back to a question","Please answer in English.","↩️"],
+["listen","v.","to use your ears with care","Listen to the teacher.","🎧"],
+["hear","v.","sound comes to your ears","I hear music.","👂"],
+["understand","v.","to know what something means","I understand you!","💡"],],
+r:{p:"In class, the teacher speaks slowly. We listen and answer questions. When I don't understand, I ask again. Every day I understand more!",
+q:[["What do students do when the teacher speaks?",["sleep","listen and answer","run"],1],
+["What does the writer do when they don't understand?",["go home","say nothing","ask again"],2]]}},
+{t:"Read & Write",v:[
+["read","v.","to look at words and understand them","I read in the morning.","📖"],
+["write","v.","to make words with a pen or keyboard","Write your name here.","✍️"],
+["book","n.","many pages of words, together","This book is about Thailand.","📚"],
+["word","n.","letters together with a meaning","'Hello' is an English word.","🔤"],
+["letter","n.","A, B, C — one sign of the alphabet","'A' is the first letter.","🅰️"],
+["page","n.","one side of paper in a book","Open the book to page ten.","📄"],
+["story","n.","words that tell about people and things that happen","Tell me a story!","📜"],
+["learn","v.","to get something new into your head","I learn eight words a day.","🌱"]],
+w:{p:"Write two sentences about your English learning.",
+m:"I learn new words every day. I read and write a little English."}},
+{t:"Learning",v:[
+["student","n.","a person who learns","The students read books.","🧑‍🎓"],
+["teacher","n.","a person who helps you learn","The teacher speaks slowly.","🧑‍🏫"],
+["class","n.","a group of students learning together","My class has ten students.","🏫"],
+["lesson","n.","one time of learning; one part of a course","Today's lesson is colors.","📝"],
+["study","v.","to work at learning something","I study English at night.","📖"],
+["test","n.","questions that show what you know","The test has ten questions.","💯"],
+["easy","adj.","not hard to do","This lesson is easy!","🍰"],
+["difficult","adj.","hard to do; not easy","Some words are difficult.","🧗"]],
+r:{p:"I am a student of English. I study fifteen minutes every day. Some lessons are easy, and some words are difficult. But my teacher says: slow and every day wins!",
+q:[["How long does the writer study every day?",["one hour","fifteen minutes","five minutes"],1],
+["What does the teacher say wins?",["fast and big","slow and every day","tests"],1]]}}
+,
+{t:"Months & Years",v:[
+["month","n.","about 30 days; a year has 12","I start work next month.","📆"],
+["year","n.","12 months; 365 days","Happy new year!","🎆"],
+["January","n.","the first month of the year","January is cool in Thailand.","🥇"],
+["June","n.","the sixth month; rain time in Thailand","It rains a lot in June.","🌧️"],
+["December","n.","the last month of the year","December is holiday time.","🎄"],
+["season","n.","a time of year — hot, rain, or cool","Which season do you like?","🍂"],
+["birthday","n.","the day you were born, every year","My birthday is in June.","🎂"],
+["date","n.","the day, month, and year","What is the date today?","🗓️"]],
+w:{p:"Write two sentences: your birthday month, and a season you like.",
+m:"My birthday is in December. I like the cool season."}},
+{t:"Useful Verbs",v:[
+["help","v.","to do something good for a person","Can you help me, please?","🤝"],
+["wait","v.","to stay until something happens","Please wait five minutes.","⏳"],
+["stop","v.","to not move or not do it now","The bus stops here.","🛑"],
+["start","v.","to begin; to do the first part","The lesson starts at nine.","🚀"],
+["finish","v.","to do the last part; to end","I finish work at six.","🏁"],
+["find","v.","to see the thing you look for","I can't find my key.","🔎"],
+["lose","v.","to not have something now; you can't find it","Don't lose your phone!","🕳️"],
+["use","v.","to do something with a thing","I use my phone to learn English.","🛠️"]],
+r:{p:"I start work at nine and finish at six. Today I lose my key! My friend helps me look. We find it under a chair. Thank you, friend!",
+q:[["What does the writer lose?",["a phone","a key","a bag"],1],
+["Where do they find it?",["on the table","in the bag","under a chair"],2]]}},
+{t:"Directions",v:[
+["left","n.","the side of your body where your heart is","Turn left at the bank.","⬅️"],
+["right","n.","the side that is not left","The shop is on the right.","➡️"],
+["turn","v.","to change the way you go","Turn right at the temple.","↪️"],
+["straight","adv.","in one line; not turning","Go straight for two minutes.","⬆️"],
+["behind","prep.","at the back of something","The park is behind the school.","🔙"],
+["in front of","prep.","before something; you can see it","A taxi is in front of the hotel.","🔜"],
+["between","prep.","in the middle of two things","The shop is between the bank and the market.","↔️"],
+["corner","n.","where two streets meet","The restaurant is on the corner.","📐"]],
+w:{p:"Tell a friend the way from your home to a shop or market. Two sentences.",
+m:"Go straight and turn left at the corner. The market is on the right."}},
+{t:"Phone & Internet",v:[
+["phone","n.","you use it to call and message people","My phone is new.","📱"],
+["call","v.","to talk with a person by phone","Call me tomorrow, please.","📞"],
+["message","n.","short words you send by phone","Send me a message.","💬"],
+["email","n.","a letter you send by internet","I write emails at work.","📧"],
+["internet","n.","it connects computers and phones over the world","The hotel has free internet.","🌐"],
+["photo","n.","a picture from a camera or phone","This photo of the beach is beautiful.","📸"],
+["send","v.","to make a message or thing go to a person","Send the photo to me, please.","📤"],
+["computer","n.","a machine for work, internet, and games","I use a computer at work.","💻"]],
+r:{p:"My phone is my little computer. I call my mother in the morning and send messages to friends. At work I write emails. At night I look at photos of the beach on the internet.",
+q:[["Who does the writer call in the morning?",["a friend","the boss","the mother"],2],
+["What does the writer do at work?",["send photos","write emails","play games"],1]]}},
+{t:"Health",v:[
+["sick","adj.","not well; your body has a problem","I am sick today. I can't work.","🤒"],
+["doctor","n.","a person whose job is helping sick people","The doctor works at the hospital.","🧑‍⚕️"],
+["medicine","n.","a thing you eat or drink to get well","Take this medicine after food.","💊"],
+["rest","v.","to stop work and relax your body","Rest at home today.","🛌"],
+["pain","n.","when a part of your body feels bad","I have a pain in my head.","⚡"],
+["healthy","adj.","well and strong; not sick","Fruit is healthy food.","🥗"],
+["strong","adj.","with a lot of power in the body","Rice makes you strong!","💪"],
+["better","adj.","more well than before","I feel better today, thank you.","📈"]],
+w:{p:"Write two sentences about being healthy. Use healthy, rest, or strong.",
+m:"I eat healthy food and drink water. I rest on the weekend."}},
+{t:"At the Office",v:[
+["office","n.","a room or building where people work","My office is in the city.","🏢"],
+["job","n.","the work you do for money","She has a new job.","🧑‍💼"],
+["meeting","n.","people come together to talk about work","The meeting starts at ten.","👥"],
+["desk","n.","a work table with a chair","My computer is on my desk.","🖥️"],
+["boss","n.","the person you work for","My boss is nice.","🧑‍💼"],
+["team","n.","a group of people working together","Our team has five people.","🤝"],
+["company","n.","a group of people doing business together","The company is small but good.","🏛️"],
+["staff","n.","all the people who work in a company","The hotel staff are helpful.","🧑‍🤝‍🧑"]],
+r:{p:"I work at a small company in the city. Our team has four people, and my boss is a nice woman. Every Monday we have a meeting at ten. My desk is near the window.",
+q:[["How many people are in the team?",["four","five","ten"],0],
+["When is the meeting?",["every day","Monday at ten","Friday morning"],1]]}},
+{t:"Work Words",v:[
+["project","n.","a big piece of work with a start and an end","The new project starts in June.","📊"],
+["plan","n.","what you will do, step by step","What is the plan for today?","🗺️"],
+["report","n.","writing that tells about work done","Send the report to the boss.","📑"],
+["task","n.","one small piece of work to do","I have three tasks today.","☑️"],
+["deadline","n.","the day work must be finished","The deadline is Friday!","⏰"],
+["schedule","n.","a plan with times and days","My schedule is full this week.","📅"],
+["busy","adj.","with a lot of work to do; no free time","I am busy on Monday.","🏃"],
+["ready","adj.","finished and good to go","The report is ready.","✅"]],
+w:{p:"Write two sentences about your work this week. Use busy, task, or plan.",
+m:"I am busy this week. My plan is to finish two big tasks."}},
+{t:"Career",v:[
+["career","n.","your work life over many years","I want a career in video.","🧗"],
+["skill","n.","a thing you can do well","English is an important skill.","🎯"],
+["experience","n.","the things you learn from years of work","She has five years of experience.","🧭"],
+["interview","n.","a meeting where they ask you about a job","My interview is tomorrow!","🎤"],
+["salary","n.","the money you get for your job every month","The salary is good.","💵"],
+["apply","v.","to write and ask for a job","I want to apply for this job.","📮"],
+["hire","v.","a company gives a person a job","They hire two new staff.","🤗"],
+["CV","n.","a page about you, your skills, and your work","Send your CV with the email.","📄"]],
+r:{p:"My friend applies for a new job. She sends her CV and gets an interview. She has good skills and three years of experience. The company hires her — and the salary is better!",
+q:[["What does the friend send?",["a report","her CV","a photo"],1],
+["How much experience does she have?",["one year","three years","five years"],1]]}},
+{t:"Growing",v:[
+["goal","n.","the thing you want to get to","My goal is to speak English well.","🥅"],
+["improve","v.","to make something better","I improve a little every day.","📈"],
+["practice","v.","to do something many times to learn it","Practice English fifteen minutes a day.","🔁"],
+["training","n.","lessons that teach you work skills","The company gives free training.","🏋️"],
+["chance","n.","a time when you can do something good","This job is a big chance.","🍀"],
+["success","n.","when you get to your goal","Small steps make big success.","🏆"],
+["future","n.","the time that comes after now","Your English helps your future.","🔮"],
+["dream","n.","a big thing you want in your life","My dream is to work in Australia.","🌈"]],
+w:{p:"Write two sentences: your goal and your dream.",
+m:"My goal is to finish fifty lessons. My dream is a good job in another country."}},
+{t:"Meeting Talk",v:[
+["agree","v.","to think the same as another person","I agree with your plan.","👍"],
+["discuss","v.","to talk about something with people","Let's discuss the project.","💬"],
+["decide","v.","to choose after thinking","We decide to start in June.","⚖️"],
+["share","v.","to give a part to others; to show your work","Please share your report with the team.","🔗"],
+["explain","v.","to say something so people understand it","Can you explain this task?","👨‍🏫"],
+["idea","n.","a new thing your head thinks of","She has a good idea!","💡"],
+["problem","n.","a thing that is not right and needs help","We have a small problem.","🧩"],
+["solution","n.","the answer to a problem","Every problem has a solution.","🗝️"]],
+r:{p:"In the meeting, we discuss a problem with the schedule. Anna explains it and shares three ideas. We all agree with idea number two. The boss decides: that is our solution!",
+q:[["How many ideas does Anna share?",["two","three","four"],1],
+["Which idea do they agree with?",["number one","number two","number three"],1]]}}
+,
+{t:"Email English",v:[
+["dear","adj.","the first word of an email — Dear Anna,","Dear Mr. Smith, thank you for your email.","💌"],
+["regards","n.","a kind word to end an email — Best regards","Best regards, Thapanan","🖋️"],
+["subject","n.","the short line that says what the email is about","The subject is: Meeting on Monday.","🏷️"],
+["attach","v.","to send a file with an email","I attach the report.","📎"],
+["reply","v.","to answer an email or message","Please reply before Friday.","↩️"],
+["forward","v.","to send an email you got to another person","Forward this email to the team.","⏩"],
+["request","n.","words that ask for something, politely","We have a request from a customer.","🙏"],
+["urgent","adj.","very important; needing action now","This email is urgent!","🚨"]],
+w:{p:"Write a very short email to your boss. Use Dear and regards.",
+m:"Dear Anna, The report is ready. I attach it here. Best regards, Mali"}},
+{t:"Order & Amount",v:[
+["first","det.","number one in a line — before all others","Monday is the first day of the week.","🥇"],
+["second","det.","number two in a line","This is my second coffee today.","🥈"],
+["third","det.","number three in a line","The office is on the third floor.","🥉"],
+["next","det.","the one after this one","The next meeting is on Friday.","⏭️"],
+["last","det.","the one at the end; after all others","December is the last month.","🔚"],
+["many","det.","a big number of things","Many people ride the train.","🌾"],
+["few","det.","a small number of things","I have a few questions.","🤏"],
+["enough","det.","as much as you need","We have enough time. Don't run!","👌"]],
+r:{p:"This is my first year at the company. My desk is on the second floor. Many staff eat lunch at twelve, but a few eat early. The last bus home leaves at nine — enough time to finish my tasks.",
+q:[["Where is the writer's desk?",["first floor","second floor","third floor"],1],
+["When does the last bus leave?",["at twelve","at six","at nine"],2]]}},
+{t:"Video Work",v:[
+["camera","n.","a machine that takes photos and video","The new camera is expensive.","🎥"],
+["video","n.","moving pictures with sound","This video is three minutes long.","📹"],
+["film","v.","to record video with a camera","We film the wedding on Saturday.","🎬"],
+["shoot","n.","a day or time of filming","The shoot starts at six in the morning.","📸"],
+["edit","v.","to cut and join video to make it good","I edit the video at night.","✂️"],
+["sound","n.","what you hear — voices and music","The sound is not clear. Check the mic.","🔊"],
+["screen","n.","the flat part where you see video","Look at the screen, please.","🖥️"],
+["scene","n.","one part of a video or film","The beach scene is beautiful.","🌅"]],
+w:{p:"Write two sentences about your video work.",
+m:"I film weddings with two cameras. I edit the video and check the sound."}},
+{t:"Welcome, Guest!",v:[
+["guest","n.","a person who stays at a hotel or visits you","The hotel has many guests in December.","🛎️"],
+["welcome","v.","to say hello to a person who arrives","We welcome guests with a smile.","🤗"],
+["booking","n.","a room or table you asked for before","I have a booking for two nights.","📋"],
+["reception","n.","the desk at the front of a hotel","Ask at reception for a map.","🏨"],
+["check-in","n.","when you arrive and get your room","Check-in starts at two o'clock.","🛬"],
+["check-out","n.","when you pay and leave the hotel","Check-out is at twelve.","🛫"],
+["stay","n.","the time you are at a hotel","Enjoy your stay!","🏖️"],
+["smile","n.","a happy face with the mouth up","Her smile welcomes everyone.","😊"]],
+r:{p:"Welcome to our hotel! You have a booking for three nights. Check-in is ready — here is your key. Reception is open all night. We hope you have a happy stay!",
+q:[["How many nights is the booking?",["two","three","four"],1],
+["When is reception open?",["in the morning","all night","at twelve"],1]]}},
+{t:"At the Restaurant",v:[
+["menu","n.","the list of food a restaurant sells","Can I see the menu, please?","📖"],
+["order","v.","to tell the restaurant what food you want","I order fish and rice.","🗒️"],
+["waiter","n.","a person who brings food to your table","The waiter is friendly.","🤵"],
+["bill","n.","the paper that says how much you pay","The bill, please!","🧾"],
+["tip","n.","extra money you give for good work","We give the waiter a tip.","🪙"],
+["reserve","v.","to book a table before you come","I reserve a table for six people.","📞"],
+["delicious","adj.","very, very good to eat","The fish is delicious!","😋"],
+["dish","n.","one food on a menu","Which dish do you like most?","🍛"]],
+w:{p:"You are at a restaurant. Write two sentences: order a dish and ask for the bill.",
+m:"I would like the chicken with rice, please. Can I have the bill?"}},
+{t:"Hotel Comfort",v:[
+["towel","n.","soft cloth for drying your body","Can I have a new towel?","🧻"],
+["pillow","n.","the soft thing under your head in bed","This pillow is very soft.","💤"],
+["blanket","n.","the warm cloth on a bed","I need one more blanket.","🛌"],
+["shower","n.","washing your body under falling water","The shower is hot and good.","🚿"],
+["wifi","n.","internet without wires","What is the wifi password?","📶"],
+["pool","n.","a big box of water for swimming","The pool opens at seven.","🏊"],
+["breakfast","n.","the first food of the day","Breakfast is free for guests.","🍳"],
+["comfortable","adj.","feeling good and relaxed","The bed is very comfortable.","☁️"]],
+r:{p:"My room is comfortable. The bed has two soft pillows and a warm blanket. The shower is hot, and the wifi is fast. In the morning, I swim in the pool and eat free breakfast!",
+q:[["What is on the bed?",["two pillows and a blanket","a towel","a menu"],0],
+["What is free?",["the pool","breakfast","wifi"],1]]}},
+{t:"Travel",v:[
+["travel","v.","to go to other places, near or far","I love to travel in my country.","🌏"],
+["trip","n.","one time of traveling","The trip to the islands is fun.","🧳"],
+["ticket","n.","the paper that lets you ride or enter","Two train tickets, please.","🎫"],
+["passport","n.","the small book that says who you are, for travel","Don't lose your passport!","🛂"],
+["luggage","n.","the bags you take when you travel","My luggage is heavy.","🧳"],
+["map","n.","a picture of streets and places","Look at the map on your phone.","🗺️"],
+["tourist","n.","a person who travels to see places","Many tourists visit the temple.","📷"],
+["visit","v.","to go and see a place or person","We visit my parents in June.","🏡"]],
+w:{p:"Write two sentences about a trip you want to take.",
+m:"I want to travel to Australia. I will visit the beach and take many photos."}},
+{t:"Polite English",v:[
+["excuse me","phrase","polite words to get a person's attention","Excuse me, where is the station?","🙋"],
+["of course","phrase","yes, sure — a friendly strong yes","Of course I can help you!","💯"],
+["sure","adv.","yes; no problem","Sure, take my chair.","👌"],
+["maybe","adv.","possibly; you are not sure","Maybe it will rain today.","🤷"],
+["mind","v.","to feel not happy about something","Do you mind if I open the window?","💭"],
+["wonderful","adj.","very, very good","The food was wonderful!","🤩"],
+["you're welcome","phrase","kind words after a person says thank you","Thank you! — You're welcome!","😊"],
+["no problem","phrase","it is OK; it is easy for me","Sorry I'm late! — No problem.","👍"]],
+r:{p:"Excuse me, can you help me find the station? — Of course! Go straight and turn left. — Thank you so much! — You're welcome. Have a wonderful day!",
+q:[["What does the person look for?",["a hotel","the station","a restaurant"],1],
+["What does the helper say at the end?",["No problem","Have a wonderful day","Maybe"],1]]}},
+{t:"Small Talk",v:[
+["chat","v.","to talk in a friendly, easy way","We chat about the weekend.","💬"],
+["holiday","n.","free days when you do not work","My holiday starts next week!","🏝️"],
+["enjoy","v.","to feel happy doing something","Enjoy your food!","😄"],
+["fun","n.","a good and happy time","The trip was great fun.","🎉"],
+["again","adv.","one more time","Nice to see you again!","🔁"],
+["favorite","adj.","the one you like most","What is your favorite food?","⭐"],
+["hobby","n.","a thing you enjoy doing in free time","My hobby is taking photos.","🎨"],
+["relax","v.","to rest and feel comfortable","I relax at the beach.","🧘"]],
+w:{p:"Answer like small talk: What is your favorite hobby? Write two sentences.",
+m:"My favorite hobby is taking photos. I relax with my camera on the weekend."}},
+{t:"You Did It!",v:[
+["begin","v.","to start","Big things begin with small steps.","🌱"],
+["continue","v.","to not stop; to keep going","Continue to level A2!","➡️"],
+["progress","n.","moving forward; getting better","Your progress is wonderful!","📈"],
+["level","n.","how high you are — A1, A2, B1…","Your English level is growing.","🪜"],
+["remember","v.","to keep something in your head","Remember: practice every day.","🧠"],
+["forget","v.","to not remember","Don't forget your review words!","💨"],
+["congratulations","phrase","happy words when someone does something big","Congratulations on finishing A1!","🎊"],
+["proud","adj.","feeling very happy about something you did","Be proud of your progress!","🦚"]],
+r:{p:"Congratulations! You began with 'hello' — and now you read full stories in English. Four hundred words live in your head. Be proud of your progress. Rest today, review tomorrow, and continue to A2!",
+q:[["How many words did you learn?",["one hundred","four hundred","fifty"],1],
+["What should you do tomorrow?",["forget everything","stop","review"],2]]}}
+/*@MORE*/
+];
+/* ============ WORD MAP ============ */
+const WM={}; SD.forEach(s=>s.v.forEach(v=>{WM[v[0]]=v}));
+const MODULE={id:"A1",name:"A1 Foundation"};
+const INTERVALS=[0,1,2,4,7,15,30,60];
+
+/* ============ STATE ============ */
+const LS="ladder-v1";
+function todayISO(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function addDaysISO(iso,n){const d=new Date(iso+"T12:00:00");d.setDate(d.getDate()+n);
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daysBetween(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000)}
+function freshState(){return {start:todayISO(),done:{},streak:0,last:null,words:{},log:[]}}
+let st;
+try{st=JSON.parse(localStorage.getItem(LS))||freshState()}catch(e){st=freshState()}
+if(!st.start)st=freshState();
+function save(){localStorage.setItem(LS,JSON.stringify(st))}
+function markActiveToday(){const t=todayISO();
+  if(st.last===t)return;
+  st.streak=(st.last&&daysBetween(st.last,t)===1)?st.streak+1:1;
+  st.last=t}
+function dueWords(){const t=todayISO();
+  return Object.keys(st.words).filter(w=>st.words[w].d<=t&&WM[w])}
+
+/* ============ AUDIO ============ */
+let VOICES=[];
+function refreshVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){VOICES=[]}}
+if("speechSynthesis" in window){refreshVoices();speechSynthesis.onvoiceschanged=refreshVoices}
+function pickVoice(lang){
+  if(!VOICES.length)refreshVoices();
+  const norm=v=>(v.lang||"").replace("_","-").toLowerCase();
+  let v=VOICES.find(x=>norm(x).startsWith(lang.toLowerCase()));
+  if(!v)v=VOICES.find(x=>norm(x).startsWith("en-gb"));
+  if(!v)v=VOICES.find(x=>norm(x).startsWith("en"));
+  return v||null}
+function accentFor(i){return i%2===0?["en-GB","British voice 🇬🇧"]:["en-AU","Australian voice 🇦🇺"]}
+function speak(text,lang){
+  if(!("speechSynthesis" in window))return;
+  const u=new SpeechSynthesisUtterance(text);
+  const v=pickVoice(lang); if(v)u.voice=v;
+  u.lang=lang; u.rate=.92;
+  speechSynthesis.cancel(); speechSynthesis.speak(u)}
+const canSpeak=("speechSynthesis" in window);
+const RecCls=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+
+/* ============ HELPERS ============ */
+const app=document.getElementById("app");
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pct(n,d){return d?Math.round(n/d*100):0}
+
+/* ============ HOME ============ */
+function home(){
+  window.scrollTo(0,0);
+  const doneCount=Object.keys(st.done).length;
+  const wordsCount=Object.keys(st.words).length;
+  const due=dueWords().length;
+  const next=SD.findIndex((_,i)=>!st.done[i]);
+  const day=daysBetween(st.start,todayISO())+1;
+  const checkpoint=addDaysISO(st.start,90);
+  const lvl=pct(doneCount,SD.length);
+  let html=`<div class="top"><h1>🪜 Ladder</h1><span class="sub">Day ${day}</span></div>
+  <p class="sub">Your English, one step a day.</p>
+  <div class="stats">
+    <div class="stat"><b>${st.streak||0}🔥</b><span>day streak</span></div>
+    <div class="stat"><b>${doneCount}/${SD.length}</b><span>sessions</span></div>
+    <div class="stat"><b>${wordsCount}</b><span>words</span></div>
+    <div class="stat"><b>${lvl}%</b><span>${MODULE.id} level</span></div>
+  </div>
+  <div class="card">
+    <h2>${MODULE.name}</h2>
+    <div class="bar"><i style="width:${lvl}%"></i></div>
+    <p class="sub">Checkpoint day 90: <b>${checkpoint}</b> — goal: a 10-minute talk in English about you and your work.</p>
+    ${day>=90?`<p style="margin-top:8px">🎯 <b>It is checkpoint time!</b> Try a 10-minute talk in English this week.</p>`:""}
+    ${next>=0?`<button class="btn primary big" id="goNext">▶ Session ${next+1}: ${esc(SD[next].t)}</button>`
+      :`<p style="margin-top:8px">🎉 <b>Module finished!</b> Ask Frank for the A2 module.</p>`}
+    <button class="btn big" id="goReview" ${due?"":"disabled"}>🔁 Review words (${due} ready)</button>
+  </div>
+  <div class="card">
+    <h2>All sessions</h2>
+    <div class="chipgrid">${SD.map((s,i)=>
+      `<span class="schip${st.done[i]?" done":""}" data-s="${i}">${st.done[i]?"✓ ":""}${i+1}. ${esc(s.t)}</span>`).join("")}
+    </div>
+  </div>
+  <div class="card">
+    <h2>Your data</h2>
+    <p class="sub">Progress lives in this browser. Move it to another device with a file.</p>
+    <div class="row" style="margin-top:8px">
+      <button class="btn small" id="expBtn">⬇ Export progress</button>
+      <button class="btn small" id="impBtn">⬆ Import progress</button>
+      <input type="file" id="impFile" accept=".json">
+    </div>
+  </div>
+  <details><summary>How to use Ladder</summary>
+    <p class="sub" style="margin-top:8px">One session a day, about 15 minutes. Listen with the 🔊 buttons — sessions switch between a British and an Australian voice. Speak out loud, even alone. Come back every day: the review box brings old words back at the right time. ${RecCls?"":"Speaking check needs internet and Chrome or Safari; without it, use listen-and-repeat."}</p>
+  </details>`;
+  app.innerHTML=html;
+  if(next>=0)document.getElementById("goNext").onclick=()=>session(next);
+  const rb=document.getElementById("goReview"); if(rb&&due)rb.onclick=review;
+  document.querySelectorAll(".schip").forEach(c=>c.onclick=()=>session(+c.dataset.s));
+  document.getElementById("expBtn").onclick=exportProgress;
+  document.getElementById("impBtn").onclick=()=>document.getElementById("impFile").click();
+  document.getElementById("impFile").onchange=importProgress;
+}
+function exportProgress(){
+  const blob=new Blob([JSON.stringify(st)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="ladder-progress-"+todayISO()+".json";
+  a.click(); URL.revokeObjectURL(a.href)}
+function importProgress(e){
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result);
+    if(!j.start||!j.words)throw 0;
+    st=j; save(); home()}catch(err){alert("Sorry, this file is not a Ladder progress file.")}};
+  r.readAsText(f)}
+
+/* ============ SESSION FLOW ============ */
+function session(i){
+  const s=SD[i]; const [lang,accentLabel]=accentFor(i);
+  const steps=[];
+  steps.push({k:"intro"});
+  s.v.forEach((_,wi)=>steps.push({k:"word",wi}));
+  steps.push({k:"listen"});
+  steps.push({k:"speak"});
+  steps.push({k:s.r?"read":"write"});
+  steps.push({k:"quiz"});
+  steps.push({k:"summary"});
+  let idx=0, listenScore=[0,0], quizScore=[0,0], reviewedResults={};
+  const t0=Date.now();
+
+  function header(){
+    return `<div class="top">
+      <span class="crumb" id="backHome">← Home</span>
+      <span class="sub">Session ${i+1} · step ${idx+1}/${steps.length}</span></div>
+    <div class="bar"><i style="width:${pct(idx,steps.length-1)}%"></i></div>`}
+  function wire(){const b=document.getElementById("backHome");
+    if(b)b.onclick=()=>{if(confirm("Leave this session? Progress in this session is lost."))home()}}
+  function next(){idx++; render()}
+
+  function render(){
+    window.scrollTo(0,0);
+    const step=steps[idx];
+    if(step.k==="intro"){
+      app.innerHTML=header()+`<div class="card center">
+        <div class="emoji">🪜</div>
+        <h2>Session ${i+1}: ${esc(s.t)}</h2>
+        <span class="accent">${accentLabel}</span>
+        <p class="sub">8 new words · listening · speaking · ${s.r?"reading":"writing"} · quiz<br>About 15 minutes. Ready?</p>
+        <button class="btn primary big" id="go">Start</button></div>`;
+      wire(); document.getElementById("go").onclick=next;
+    }
+    else if(step.k==="word"){
+      const v=s.v[step.wi];
+      app.innerHTML=header()+`<div class="card center">
+        <div class="emoji">${v[4]}</div>
+        <div class="word">${esc(v[0])}</div>
+        <span class="pos">${esc(v[1])}</span>
+        <p class="def">${esc(v[2])}</p>
+        <p class="ex">“${esc(v[3])}”</p>
+        <div class="row" style="justify-content:center; margin-top:12px">
+          ${canSpeak?`<button class="btn" id="sayW">🔊 Word</button>
+          <button class="btn" id="sayE">🔊 Sentence</button>`:""}
+        </div>
+        <button class="btn primary big" id="go">${step.wi<7?"Next word":"To listening"} →</button>
+        <p class="sub" style="margin-top:6px">Word ${step.wi+1} of 8 · ${accentLabel}</p></div>`;
+      wire();
+      if(canSpeak){
+        document.getElementById("sayW").onclick=()=>speak(v[0],lang);
+        document.getElementById("sayE").onclick=()=>speak(v[3],lang);
+        speak(v[0],lang);
+      }
+      document.getElementById("go").onclick=next;
+    }
+    else if(step.k==="listen"){
+      const words=shuffle(s.v).slice(0,5);
+      let qi=0;
+      function ask(){
+        if(qi>=words.length){next();return}
+        const v=words[qi];
+        const opts=shuffle([v[2]].concat(shuffle(s.v.filter(x=>x[0]!==v[0])).slice(0,2).map(x=>x[2])));
+        const ci=opts.indexOf(v[2]);
+        app.innerHTML=header()+`<div class="card">
+        <h2>👂 Listening ${qi+1}/${words.length}</h2>
+        <p class="sub">Listen. What does the word mean?</p>
+        <div class="center" style="margin:12px 0">
+          <button class="btn" id="play">🔊 Listen again</button></div>
+        ${opts.map((o,oi)=>`<button class="opt" data-i="${oi}">${esc(o)}</button>`).join("")}
+        <button class="btn primary big" id="go" style="display:none">Next →</button></div>`;
+        wire();
+        document.getElementById("play").onclick=()=>speak(v[0],lang);
+        speak(v[0],lang);
+        let answered=false;
+        document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+          if(answered)return; answered=true;
+          listenScore[1]++;
+          if(+b.dataset.i===ci){b.classList.add("right");listenScore[0]++}
+          else{b.classList.add("wrong");
+            document.querySelector(`.opt[data-i="${ci}"]`).classList.add("right")}
+          document.getElementById("go").style.display="block";
+          document.getElementById("go").onclick=()=>{qi++;ask()};
+        });
+      }
+      ask();
+    }
+    else if(step.k==="speak"){
+      const sentences=shuffle(s.v).slice(0,3).map(v=>v[3]);
+      let si=0;
+      function askSpeak(){
+        if(si>=sentences.length){next();return}
+        const target=sentences[si];
+        app.innerHTML=header()+`<div class="card">
+        <h2>🗣️ Speaking ${si+1}/${sentences.length}</h2>
+        <p class="sub">Listen, then say this sentence out loud:</p>
+        <div class="readbox center"><b>${esc(target)}</b></div>
+        <div class="row" style="justify-content:center">
+          ${canSpeak?`<button class="btn" id="hear">🔊 Hear it</button>`:""}
+          ${RecCls?`<button class="btn primary" id="rec">🎙️ Speak now</button>`:""}
+        </div>
+        <div class="feedback" id="fb"></div>
+        ${RecCls?"":`<p class="sub center" style="margin-top:10px">No speech check on this device — say it out loud 2 times, then continue.</p>`}
+        <button class="btn primary big" id="go">Next →</button></div>`;
+        wire();
+        if(canSpeak){document.getElementById("hear").onclick=()=>speak(target,lang);speak(target,lang)}
+        if(RecCls){
+          document.getElementById("rec").onclick=()=>{
+            const fb=document.getElementById("fb");
+            fb.className="feedback show soso"; fb.textContent="Listening… speak now!";
+            try{
+              const rec=new RecCls(); rec.lang="en-GB"; rec.interimResults=false;
+              rec.onresult=ev=>{
+                const heard=ev.results[0][0].transcript;
+                const norm=x=>x.toLowerCase().replace(/[^a-z' ]/g," ").split(/\s+/).filter(Boolean);
+                const tw=norm(target), hw=norm(heard);
+                const hit=tw.filter(w=>hw.includes(w)).length;
+                const ratio=hit/tw.length;
+                if(ratio>=.7){fb.className="feedback show good";
+                  fb.innerHTML=`✅ <b>Very good!</b> I heard: “${esc(heard)}”`}
+                else if(ratio>=.4){fb.className="feedback show soso";
+                  fb.innerHTML=`🙂 Almost! I heard: “${esc(heard)}”. Try one more time.`}
+                else{fb.className="feedback show soso";
+                  fb.innerHTML=`🤔 I heard: “${esc(heard)}”. Listen again, then try again — slowly.`}
+              };
+              rec.onerror=()=>{fb.className="feedback show soso";
+                fb.textContent="Speech check needs internet. Say it out loud 2 times, then continue."};
+              rec.start();
+            }catch(e){fb.className="feedback show soso";
+              fb.textContent="Speech check is not working here. Say it out loud 2 times, then continue."}
+          };
+        }
+        document.getElementById("go").onclick=()=>{si++;askSpeak()};
+      }
+      askSpeak();
+    }
+    else if(step.k==="read"){
+      const r=s.r; let qi=-1;
+      function askRead(){
+        if(qi===-1){
+          app.innerHTML=header()+`<div class="card">
+          <h2>📖 Reading</h2>
+          <p class="sub">Read this. Use the 🔊 button to hear it.</p>
+          <div class="readbox">${esc(r.p)}</div>
+          ${canSpeak?`<button class="btn" id="hear">🔊 Listen</button>`:""}
+          <button class="btn primary big" id="go">Questions →</button></div>`;
+          wire();
+          if(canSpeak)document.getElementById("hear").onclick=()=>speak(r.p,lang);
+          document.getElementById("go").onclick=()=>{qi=0;askRead()};
+          return}
+        if(qi>=r.q.length){next();return}
+        const [q,opts,ci]=r.q[qi];
+        app.innerHTML=header()+`<div class="card">
+        <h2>📖 Question ${qi+1}/${r.q.length}</h2>
+        <div class="readbox" style="font-size:.92rem">${esc(r.p)}</div>
+        <p><b>${esc(q)}</b></p>
+        ${opts.map((o,oi)=>`<button class="opt" data-i="${oi}">${esc(o)}</button>`).join("")}
+        <button class="btn primary big" id="go" style="display:none">Next →</button></div>`;
+        wire();
+        let answered=false;
+        document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+          if(answered)return; answered=true;
+          if(+b.dataset.i===ci)b.classList.add("right");
+          else{b.classList.add("wrong");
+            document.querySelector(`.opt[data-i="${ci}"]`).classList.add("right")}
+          document.getElementById("go").style.display="block";
+          document.getElementById("go").onclick=()=>{qi++;askRead()};
+        });
+      }
+      askRead();
+    }
+    else if(step.k==="write"){
+      const w=s.w;
+      app.innerHTML=header()+`<div class="card">
+      <h2>✍️ Writing</h2>
+      <p><b>${esc(w.p)}</b></p>
+      <textarea id="wr" placeholder="Write here in English…"></textarea>
+      <button class="btn big" id="show">Show an example answer</button>
+      <div class="feedback" id="fb"></div>
+      <button class="btn primary big" id="go">To the quiz →</button></div>`;
+      wire();
+      document.getElementById("show").onclick=()=>{
+        const fb=document.getElementById("fb");
+        fb.className="feedback show soso";
+        fb.innerHTML=`<b>Example:</b> ${esc(w.m)}<br><span class="sub">Compare with your answer. Different is OK!</span>`};
+      document.getElementById("go").onclick=next;
+    }
+    else if(step.k==="quiz"){
+      const newQs=shuffle(s.v).slice(0,4).map(v=>({v,rev:false}));
+      const revWords=shuffle(dueWords().filter(w=>!s.v.some(x=>x[0]===w))).slice(0,4);
+      const revQs=revWords.map(w=>({v:WM[w],rev:true}));
+      const qs=shuffle(newQs.concat(revQs));
+      let qi=0;
+      function askQuiz(){
+        if(qi>=qs.length){next();return}
+        const {v,rev}=qs[qi];
+        const pool=Object.keys(WM).filter(w=>w!==v[0]);
+        const opts=shuffle([v[0]].concat(shuffle(pool).slice(0,2)));
+        const ci=opts.indexOf(v[0]);
+        app.innerHTML=header()+`<div class="card">
+        <h2>🧠 Quiz ${qi+1}/${qs.length} ${rev?'<span class="sub">(review)</span>':""}</h2>
+        <p>Which word means:<br><b>“${esc(v[2])}”</b></p>
+        ${opts.map((o,oi)=>`<button class="opt" data-i="${oi}">${esc(o)}</button>`).join("")}
+        <button class="btn primary big" id="go" style="display:none">Next →</button></div>`;
+        wire();
+        let answered=false;
+        document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+          if(answered)return; answered=true;
+          quizScore[1]++;
+          const ok=+b.dataset.i===ci;
+          if(ok){b.classList.add("right");quizScore[0]++}
+          else{b.classList.add("wrong");
+            document.querySelector(`.opt[data-i="${ci}"]`).classList.add("right")}
+          if(rev)reviewedResults[v[0]]=ok;
+          if(canSpeak)speak(v[0],lang);
+          document.getElementById("go").style.display="block";
+          document.getElementById("go").onclick=()=>{qi++;askQuiz()};
+        });
+      }
+      askQuiz();
+    }
+    else if(step.k==="summary"){
+      const mins=Math.max(1,Math.round((Date.now()-t0)/60000));
+      const first=!st.done[i];
+      markActiveToday();
+      st.done[i]=true;
+      const tomorrow=addDaysISO(todayISO(),1);
+      s.v.forEach(v=>{if(!st.words[v[0]])st.words[v[0]]={b:1,d:tomorrow}});
+      Object.keys(reviewedResults).forEach(w=>{
+        const rec=st.words[w]; if(!rec)return;
+        if(reviewedResults[w]){rec.b=Math.min(rec.b+1,INTERVALS.length-1);
+          rec.d=addDaysISO(todayISO(),INTERVALS[rec.b])}
+        else{rec.b=1;rec.d=tomorrow}});
+      st.log.push({s:i,date:todayISO(),listen:listenScore.slice(),quiz:quizScore.slice(),min:mins});
+      save();
+      const totalOk=listenScore[0]+quizScore[0], totalQ=listenScore[1]+quizScore[1];
+      app.innerHTML=`<div class="card center">
+        <div class="emoji">${pct(totalOk,totalQ)>=80?"🌟":"💪"}</div>
+        <h2>Session ${i+1} finished!</h2>
+        <p class="sub">${mins} minutes · ${totalOk}/${totalQ} correct · streak ${st.streak}🔥</p>
+        <p style="margin-top:8px">${first?"8 new words are in your review box. They come back tomorrow.":"Good review! Repeating is how words stay."}</p>
+        ${i+1<SD.length?`<button class="btn primary big" id="goN">▶ Next: ${esc(SD[i+1].t)}</button>`:""}
+        <button class="btn big" id="goH">🏠 Home</button></div>`;
+      const gn=document.getElementById("goN"); if(gn)gn.onclick=()=>session(i+1);
+      document.getElementById("goH").onclick=home;
+    }
+  }
+  render();
+}
+
+/* ============ REVIEW MODE ============ */
+function review(){
+  const words=shuffle(dueWords()).slice(0,12);
+  if(!words.length){home();return}
+  let qi=0, okCount=0;
+  function ask(){
+    if(qi>=words.length){
+      markActiveToday(); save();
+      app.innerHTML=`<div class="card center">
+        <div class="emoji">🔁</div>
+        <h2>Review finished!</h2>
+        <p class="sub">${okCount}/${words.length} correct · streak ${st.streak}🔥</p>
+        <button class="btn primary big" id="goH">🏠 Home</button></div>`;
+      document.getElementById("goH").onclick=home;
+      return}
+    const v=WM[words[qi]];
+    const pool=Object.keys(WM).filter(w=>w!==v[0]);
+    const opts=shuffle([v[0]].concat(shuffle(pool).slice(0,2)));
+    const ci=opts.indexOf(v[0]);
+    app.innerHTML=`<div class="top"><span class="crumb" id="backHome">← Home</span>
+      <span class="sub">Review ${qi+1}/${words.length}</span></div>
+    <div class="bar"><i style="width:${pct(qi,words.length)}%"></i></div>
+    <div class="card">
+      <p>Which word means:<br><b>“${esc(v[2])}”</b></p>
+      ${opts.map((o,oi)=>`<button class="opt" data-i="${oi}">${esc(o)}</button>`).join("")}
+      <button class="btn primary big" id="go" style="display:none">Next →</button></div>`;
+    document.getElementById("backHome").onclick=home;
+    let answered=false;
+    document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      if(answered)return; answered=true;
+      const ok=+b.dataset.i===ci;
+      const rec=st.words[v[0]];
+      const tomorrow=addDaysISO(todayISO(),1);
+      if(ok){okCount++;b.classList.add("right");
+        rec.b=Math.min(rec.b+1,INTERVALS.length-1);
+        rec.d=addDaysISO(todayISO(),INTERVALS[rec.b])}
+      else{b.classList.add("wrong");
+        document.querySelector(`.opt[data-i="${ci}"]`).classList.add("right");
+        rec.b=1;rec.d=tomorrow}
+      const ac=accentFor(qi);
+      if(canSpeak)speak(v[3],ac[0]);
+      document.getElementById("go").style.display="block";
+      document.getElementById("go").onclick=()=>{qi++;ask()};
+    });
+  }
+  ask();
+}
+
+home();
+</script>
+</body>
+</html>
